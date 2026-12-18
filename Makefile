@@ -10,7 +10,7 @@
 	clojure-test clojure-clean clojure-stage \
 	lein-test lein-it lein-clean lein-stage \
 	bazel-unit-test bazel-test bazel-maven-test bazel-clean bazel-stage \
-	cli-publish-local stage-all
+	cli-publish-local stage-all bench-inputs bench
 
 JAVA ?= mise exec -- java
 GRADLE ?= mise exec -- gradle
@@ -64,6 +64,7 @@ help:
 		'' \
 		'Useful direct targets:' \
 		'  make probe        Answer-check fixture verdicts against a real JVM' \
+		'  make bench        Run the CodSpeed benchmarks in codspeed.yml (walltime)' \
 		'  make rewrite      Apply OpenRewrite recipes to Java sources (rewrite-check verifies only)' \
 		'  make java-cli-test' \
 		'  make java-cli-bless   Rewrite the goldens from the current output' \
@@ -151,6 +152,16 @@ rewrite-check:
 JAVA_CLI_JAR = $(abspath $(JAVA_CLI_DIR)/build/libs/uika-cli-$(UIKA_VERSION).jar)
 java-cli-build:
 	$(GRADLE) -p $(JAVA_CLI_DIR) jar -PuikaVersion=$(UIKA_VERSION)
+
+# Builds the jar and downloads the pinned jars the CodSpeed benchmarks in codspeed.yml scan
+# into tools/bench/build/inputs. tools/bench/run.sh holds the workloads.
+bench-inputs: java-cli-build
+	$(GRADLE) -q -p tools/bench stage
+
+# Needs the codspeed CLI (https://codspeed.io/docs/cli). The java on PATH runs the jar, so
+# mise exec supplies the pinned JDK, whose ct.sym the JDK-upgrade workload reads.
+bench: bench-inputs
+	mise exec -- codspeed run -m walltime
 
 java-cli-test:
 	$(GRADLE) -p $(JAVA_CLI_DIR) test

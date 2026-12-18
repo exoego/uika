@@ -1,0 +1,27 @@
+$schema: https://raw.githubusercontent.com/CodSpeedHQ/codspeed/refs/heads/main/schemas/codspeed.schema.json
+
+# End-to-end CLI benchmarks, measured in walltime: `make bench`.
+# tools/bench/run.sh holds each workload; `make bench-inputs` builds the jar and
+# downloads the pinned inputs they scan.
+options:
+  warmup-time: 1s
+  max-time: 5s
+
+benchmarks:
+  - name: check coroutines 1.7.1 -> 1.11.0, ktor-io consumer (3 jars)
+    exec: sh tools/bench/run.sh check-small
+
+  - name: check coroutines 1.7.1 -> 1.11.0, large classpath (200 jars)
+    exec: sh tools/bench/run.sh check-large
+
+  - name: check JDK 11 -> 17, large classpath (200 jars)
+    exec: sh tools/bench/run.sh check-jdk-upgrade
+    # About 3s a round, so max-time alone would stop after two.
+    options:
+      min-rounds: 5
+
+  - name: diff coroutines 1.7.1 -> 1.11.0
+    exec: sh tools/bench/run.sh diff
+
+  - name: check coroutines 1.7.1 -> 1.11.0 through the java -jar launcher
+    exec: sh tools/bench/run.sh launcher
