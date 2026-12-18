@@ -27,7 +27,7 @@ jobs:
     name: CodSpeed benchmarks
     # Walltime on a shared GitHub-hosted runner: expect more run-to-run variance than on
     # CodSpeed's bare-metal macro runners.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
