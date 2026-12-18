@@ -11,6 +11,21 @@ $ make build   # CLI jar + Gradle/sbt/Maven/Mill plugin builds
 Benchmark the jar the way the plugins run it, with the launcher's flags and
 `-Duika.child=true`. `cli-java/AGENTS.md` has the numbers to expect.
 
+## Continuous benchmarks
+
+```console
+$ make bench   # builds the jar, downloads the inputs, runs codspeed.yml in walltime
+```
+
+`.github/workflows/codspeed.yml` runs the same benchmarks on every pull request
+and on `main`, and [CodSpeed](https://app.codspeed.io/exoego/uika) reports the
+change against `main` on the pull request. Each benchmark is one end-to-end CLI
+run on pinned jars from Maven Central: `tools/bench/build.gradle.kts` lists the
+inputs, `tools/bench/run.sh` the workloads and their JVM flags, which follow
+`Launcher.flags`. `make bench` needs the
+[CodSpeed CLI](https://codspeed.io/docs/cli); `make bench-inputs` alone stages
+everything for a run by hand, e.g. `sh tools/bench/run.sh check-large`.
+
 Java sources are kept in shape by the OpenRewrite recipes in
 `tools/openrewrite/rewrite.gradle`. `make test` applies them in place before
 running anything, and `make check` runs the verify-only variant that CI

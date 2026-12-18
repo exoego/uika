@@ -23,6 +23,9 @@
     // The Gradle e2e project resolves only the fixture jars run.sh lays out, so
     // any other version fails to resolve, or silently drops out of the dump.
     "tools/gradle-e2e/**",
+    // The CodSpeed benchmark inputs. A bump changes what every benchmark measures and
+    // breaks its history, and run.sh names the jars by version.
+    "tools/bench/**",
   ],
   // The mise manager skips a tool written as a full asdf plugin path
   // (asdf:owner/plugin), so annotated lines in .mise.toml come through here.

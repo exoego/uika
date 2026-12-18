@@ -1,0 +1,74 @@
+name: CodSpeed
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  # Lets CodSpeed trigger runs on past commits to backfill the performance history.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_EXEC_AUTO_INSTALL: false
+
+concurrency:
+  group: codspeed-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  benchmarks:
+    name: CodSpeed benchmarks
+    # Walltime on a shared GitHub-hosted runner: expect more run-to-run variance than on
+    # CodSpeed's bare-metal macro runners.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC authentication with CodSpeed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: java gradle
+          cache: false
+
+      # The pinned benchmark inputs download through Gradle, so this cache holds them too.
+      - name: Cache Gradle
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          set-default: false
+          cache: gradle
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-dependency-path: |
+            cli-java/*.gradle.kts
+            tools/bench/*.gradle.kts
+            .mise.toml
+
+      - name: Build the jar and stage the benchmark inputs
+        run: make bench-inputs
+
+      # tools/bench/run.sh runs `java` from PATH, and the JDK-upgrade workload reads ct.sym
+      # from JAVA_HOME: both must be the pinned JDK, not the runner's default.
+      - name: Put the mise JDK on PATH and JAVA_HOME
+        run: |
+          java_home=$(mise where java)
+          echo "JAVA_HOME=$java_home" >> "$GITHUB_ENV"
+          echo "$java_home/bin" >> "$GITHUB_PATH"
+
+      # No run input: the action runs the benchmarks listed in codspeed.yml.
+      - name: Run the benchmarks
+        uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
+        with:
+          mode: walltime
