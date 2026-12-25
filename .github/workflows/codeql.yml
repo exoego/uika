@@ -46,13 +46,12 @@ jobs:
             /*
             !*.gradle.kts
 
-      - name: Cache Maven
+      # CodeQL takes the JDK it resolves against from ~/.m2/toolchains.xml, which
+      # setup-java writes.
+      - name: Set up JDK with the Maven cache
         if: ${{ matrix.language == 'java-kotlin' }}
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: $/.github/actions/setup-jdk
         with:
-          distribution: temurin
-          java-version: 25
-          set-default: false
           cache: maven
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
           cache-dependency-path: maven-plugin/pom.xml

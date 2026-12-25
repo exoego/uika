@@ -815,7 +815,7 @@ final class UpgradeCheckTaskIntegrationTest {
     }
 
     /// A JDK newer than this JVM, installed where Gradle can be pointed at it. CI exports one
-    /// as JAVA_HOME_<n>_<arch> (ci.yml's setup-java step is there for this), so on CI a
+    /// as JAVA_HOME_<n>_<arch> (the runner image does, for every JDK it ships), so on CI a
     /// missing one is a failure rather than a skip.
     private static UpgradeCheckTask.CompilerJdk newerJdk() throws IOException {
         var current = Runtime.version().feature();
