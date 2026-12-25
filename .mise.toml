@@ -8,6 +8,8 @@ clojure = "1.12.8.1686"
 # 2.13.0 is a broken package: its lein script points at a 2.12.1-SNAPSHOT
 # standalone jar that no GitHub release serves (404 on every install).
 leiningen = "2.12.0"
+# For local builds. CI takes its JDK from .github/actions/setup-jdk, which pins the
+# exact build, so keep the major version there in step with this one.
 java = "temurin-21"
 # Bazelisk, not bazel: it reads bazel-rules/.bazelversion, so the ruleset pins the
 # Bazel release its integration test runs on independently of this file.

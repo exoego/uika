@@ -1,0 +1,69 @@
+name: Set up the pinned JDK
+description: Install a Temurin build pinned by SHA-256 from GitHub Releases, with an optional dependency cache
+
+# A floating version resolved at job time takes whatever the vendor serves that day, and
+# fails when the vendor's API is down. This reads only GitHub Releases.
+#
+# Run it before jdx/mise-action. It turns off the java entry of .mise.toml for the rest
+# of the job, and an install of every mise tool would otherwise fetch that one too.
+
+inputs:
+  cache:
+    description: Build tool whose dependencies setup-java caches. One of maven, gradle or sbt.
+    required: false
+    default: ''
+  cache-read-only:
+    description: Restore the dependency cache without saving it.
+    required: false
+    default: 'false'
+  cache-path:
+    description: Paths to cache instead of the build tool's default.
+    required: false
+    default: ''
+  cache-dependency-path:
+    description: Files hashed into the cache key.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Download JDK
+      id: download
+      shell: bash
+      env:
+        # renovate: datasource=custom.temurin21-linux-x64 depName=temurin21-linux-x64
+        JDK_X64: 21.0.13.1+2@sha256:bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) arch=x64 jdk=$JDK_X64 ;;
+          *) echo "::error::setup-jdk pins no JDK for $RUNNER_OS $RUNNER_ARCH"; exit 1 ;;
+        esac
+        version=${jdk%@*}
+        major=${version%%.*}
+        file="$RUNNER_TEMP/setup-jdk.tar.gz"
+        # A job that needs two caches runs this action twice.
+        if [ ! -f "$file" ]; then
+          curl -fsSL --retry 3 --retry-all-errors -o "$file" \
+            "https://github.com/adoptium/temurin${major}-binaries/releases/download/jdk-${version/+/%2B}/OpenJDK${major}U-jdk_${arch}_linux_hotspot_${version/+/_}.tar.gz"
+        fi
+        echo "${jdk#*@sha256:}  $file" | sha256sum -c -
+        echo "major=$major" >> "$GITHUB_OUTPUT"
+        echo "MISE_DISABLE_TOOLS=java" >> "$GITHUB_ENV"
+
+    # The release job calls this without a cache. The lint reports the cache input
+    # whatever a caller passes.
+    # arbitre ignore=cache-poisoning
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: jdkfile
+        jdk-file: ${{ runner.temp }}/setup-jdk.tar.gz
+        java-version: ${{ steps.download.outputs.major }}
+        # On by default with cache. It would store a second copy of an archive that is
+        # already on disk.
+        cache-jdk: false
+        cache: ${{ inputs.cache }}
+        cache-read-only: ${{ inputs.cache-read-only }}
+        cache-path: ${{ inputs.cache-path }}
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}

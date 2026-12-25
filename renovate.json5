@@ -24,6 +24,17 @@
     // any other version fails to resolve, or silently drops out of the dump.
     "tools/gradle-e2e/**",
   ],
+  // The JDK of .github/actions/setup-jdk. The tag writes a build as 21.0.13.1+2 and the
+  // file name as 21.0.13.1_2, so github-release-attachments cannot find the next
+  // archive's SHA-256. This reads the version and the digest from the releases API.
+  customDatasources: {
+    "temurin21-linux-x64": {
+      defaultRegistryUrlTemplate: "https://api.github.com/repos/adoptium/temurin21-binaries/releases?per_page=30",
+      transformTemplates: [
+        '{"releases": [$[prerelease=false].{"version": $substringAfter(tag_name, "jdk-"), "releaseTimestamp": published_at, "digest": assets[$match(name, /^OpenJDK21U-jdk_x64_linux_hotspot_[0-9._]+\\.tar\\.gz$/)].digest}[digest]]}',
+      ],
+    },
+  },
   // The mise manager skips a tool written as a full asdf plugin path
   // (asdf:owner/plugin), so annotated lines in .mise.toml come through here.
   customManagers: [
@@ -34,6 +45,17 @@
       matchStrings: [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: extractVersion=(?<extractVersion>\\S+))?\\s+\\S+ = (?:\\{ version = )?\"(?<currentValue>[^\"]+)\"",
       ],
+    },
+    {
+      customType: "regex",
+      description: "the JDK pinned by version and SHA-256 in the setup-jdk action",
+      managerFilePatterns: ["/^\\.github/actions/setup-jdk/action\\.yml$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+JDK_\\w+: (?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)",
+      ],
+      // A four part version such as 21.0.13.1+2 is not semver. loose also compares the
+      // build number after the plus sign.
+      versioningTemplate: "loose",
     },
   ],
   packageRules: [
@@ -50,6 +72,13 @@
     {
       matchManagers: ["mise", "custom.regex"],
       groupName: "build toolchain (mise)",
+    },
+    // The SHA-256 comes from the same release as the archive, so a tampered release
+    // passes the check. A person compares each new one before merging.
+    {
+      matchDatasources: ["custom.temurin21-linux-x64"],
+      groupName: "build JDK",
+      automerge: false,
     },
     // sbt 1.x itself runs on Scala 2.12, so an sbt 1.x plugin can only be
     // built on 2.12.
