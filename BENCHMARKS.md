@@ -21,8 +21,8 @@ milliseconds. Reproduction commands are at the bottom.
   tool is a JVM tool, so every number includes JVM startup. uika ran as
   `java -jar uika-cli.jar`, the shipped form, in which the launcher re-runs the
   command in a child JVM with its own flags. Its numbers cover both JVMs.
-  `cli-java/AGENTS.md` keeps the last side-by-side against the native binary
-  this table measured before the Java port.
+  `.claude/skills/uika-performance/SKILL.md` keeps the last side-by-side against
+  the native binary this table measured before the Java port.
 - Canonical case: kotlinx-coroutines-core-jvm 1.7.1 -> 1.11.0. Ktor 2.3.13's
   `BlockingAdapter` calls `EventLoopKt.processNextEventInCurrentThread()`, an
   internal (Kotlin `internal`, public in bytecode) method removed in 1.11.0.
