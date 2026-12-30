@@ -9,7 +9,8 @@ $ make build   # CLI jar + Gradle/sbt/Maven/Mill plugin builds
 ```
 
 Benchmark the jar the way the plugins run it, with the launcher's flags and
-`-Duika.child=true`. `cli-java/AGENTS.md` has the numbers to expect.
+`-Duika.child=true`. `.claude/skills/uika-performance/SKILL.md` has the numbers to
+expect.
 
 Java sources are kept in shape by the OpenRewrite recipes in
 `tools/openrewrite/rewrite.gradle`. `make test` applies them in place before
