@@ -36,7 +36,8 @@ descriptor. Two wider designs were measured and rejected.
 - Comparing all access flags cost 15% of wall time and 40MB. JDK 17 dropped `native` from
   `Object.hashCode`, so a JDK 11 to 17 run kept every `hashCode()` call.
 - Reading the body of every class that calls a method named like a changed one cost 18%.
-  Such a caller is judged from its pool alone, so a static flip is not seen there.
+  A caller that names no library class is judged from its pool alone, so a static flip is
+  not seen there.
 
 Two misses wait for a real witness. Both leave `Sub.m()` silent.
 
